@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}个人设置{% endblock %}
+{% block content %}
+<div class="container" style="max-width:800px">
+    <h1 class="page-title">⚙️ 个人设置</h1>
+
+    <div class="settings-layout">
+        <!-- 左侧导航 -->
+        <div class="settings-nav">
+            <button class="settings-nav-item active" onclick="switchSettings('profile')">👤 基本资料</button>
+            <button class="settings-nav-item" onclick="switchSettings('security')">🔐 账号安全</button>
+            <button class="settings-nav-item" onclick="switchSettings('notifications')">🔔 消息通知</button>
+        </div>
+
+        <!-- 右侧内容 -->
+        <div class="settings-content">
+            <!-- 基本资料 -->
+            <div id="s-profile" class="settings-panel active">
+                <h2>基本资料</h2>
+                <form method="post" class="settings-form">
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-input" value="{{ user.username }}" disabled>
+                        <p class="form-hint">用户名暂不支持修改</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-input" value="{{ user.email }}" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">个人简介</label>
+                        <textarea name="bio" class="form-textarea" rows="3"
+                                  placeholder="介绍一下自己...">{{ user.bio }}</textarea>
+                        <p class="form-hint">最多200字</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">最爱的GBA火纹游戏</label>
+                        <select name="favorite_game" class="form-input">
+                            <option value="">-- 选择 --</option>
+                            <option value="封印之剑" {% if user.favorite_game == '封印之剑' %}selected{% endif %}>封印之剑 (FE6)</option>
+                            <option value="烈火之剑" {% if user.favorite_game == '烈火之剑' %}selected{% endif %}>烈火之剑 (FE7)</option>
+                            <option value="圣魔之光石" {% if user.favorite_game == '圣魔之光石' %}selected{% endif %}>圣魔之光石 (FE8)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存更改</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 账号安全 -->
+            <div id="s-security" class="settings-panel" style="display:none">
+                <h2>修改密码</h2>
+                <form method="post" class="settings-form">
+                    <input type="hidden" name="action" value="change_password">
+
+                    <div class="form-group">
+                        <label class="form-label">当前密码</label>
+                        <input type="password" name="old_password" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">新密码</label>
+                        <input type="password" name="new_password" class="form-input"
+                               placeholder="至少6位" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">确认新密码</label>
+                        <input type="password" name="confirm_password" class="form-input" required>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">修改密码</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 消息通知 -->
+            <div id="s-notifications" class="settings-panel" style="display:none">
+                <h2>消息通知</h2>
+                {% if not notifications %}
+                <div class="empty-state">暂无消息</div>
+                {% endif %}
+                <div class="notification-list">
+                    {% for n in notifications %}
+                    <div class="notification-item {% if not n.is_read %}unread{% endif %}">
+                        <div class="notification-icon">
+                            {% if n.type == 'comment' %}💬
+                            {% elif n.type == 'like' %}❤️
+                            {% else %}📢{% endif %}
+                        </div>
+                        <div class="notification-content">
+                            {% if n.link %}
+                            <a href="{{ n.link }}">{{ n.message }}</a>
+                            {% else %}
+                            {{ n.message }}
+                            {% endif %}
+                            <span class="notification-time">{{ n.created_at | timeago }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchSettings(name) {
+    document.querySelectorAll('.settings-panel').forEach(el => el.style.display='none');
+    document.querySelectorAll('.settings-nav-item').forEach(el => el.classList.remove('active'));
+    document.getElementById('s-'+name).style.display='block';
+    event.target.classList.add('active');
+}
+</script>
+{% endblock %}

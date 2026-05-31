@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="home-layout">
+        <!-- 帖子主体 -->
+        <div class="home-main">
+            <!-- 面包屑 -->
+            <nav class="breadcrumb">
+                <a href="{{ url_for('index') }}">首页</a>
+                <span>›</span>
+                <a href="{{ url_for('category', slug=post.cat_slug) }}">{{ post.cat_name }}</a>
+                <span>›</span>
+                <span>{{ post.title[:40] }}{% if post.title|length > 40 %}...{% endif %}</span>
+            </nav>
+
+            <!-- 帖子卡片 -->
+            <article class="post-card">
+                <!-- 帖子头部 -->
+                <div class="post-card-header">
+                    <div class="post-badges">
+                        {% if post.is_pinned %}<span class="badge badge-pin">📌 置顶</span>{% endif %}
+                        {% if post.is_locked %}<span class="badge badge-lock">🔒 锁定</span>{% endif %}
+                        <span class="cat-tag" style="background:{{ post.cat_color }}20; color:{{ post.cat_color }}">{{ post.cat_name }}</span>
+                    </div>
+                    <h1 class="post-card-title">{{ post.title }}</h1>
+                    <div class="post-card-meta">
+                        <a href="{{ url_for('user_profile', username=post.username) }}" class="author-info">
+                            <span class="avatar-circle">{{ post.username[0].upper() }}</span>
+                            <span>{{ post.username }}</span>
+                            {% if post.role == 'admin' %}<span class="badge-admin">管理员</span>{% endif %}
+                        </a>
+                        <span class="meta-sep">·</span>
+                        <span>{{ post.created_at | datefmt }}</span>
+                        <span class="meta-sep">·</span>
+                        <span>👁 {{ post.view_count }} 次浏览</span>
+                        <span class="meta-sep">·</span>
+                        <span>💬 {{ post.comment_count }} 条评论</span>
+                    </div>
+                    {% if post.tags %}
+                    <div class="post-tags-row">
+                        {% for tag in post.tags.split(',') %}
+                        <a href="{{ url_for('search') }}?q={{ tag.strip() }}" class="tag">{{ tag.strip() }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 帖子内容 -->
+                <div class="post-body">
+                    <div class="post-content markdown-body">{{ post.content | replace('\n', '<br>') | safe }}</div>
+
+                    <!-- 附件 -->
+                    {% if post.attachment_path %}
+                    <div class="attachment-box">
+                        <div class="attachment-header">
+                            {% if post.attachment_type == 'save' %}💾 游戏存档
+                            {% elif post.attachment_type == 'image' %}🖼️ 图片附件
+                            {% else %}📦 资源文件{% endif %}
+                        </div>
+                        <div class="attachment-content">
+                            {% if post.attachment_type == 'image' %}
+                            <img src="{{ url_for('download_file', filename=post.attachment_path) }}"
+                                 alt="{{ post.attachment_name }}" class="attachment-img">
+                            {% else %}
+                            <div class="attachment-file">
+                                <span class="attachment-icon">
+                                    {% if post.attachment_type == 'save' %}💾{% else %}📦{% endif %}
+                                </span>
+                                <div>
+                                    <div class="attachment-name">{{ post.attachment_name }}</div>
+                                </div>
+                                <a href="{{ url_for('download_file', filename=post.attachment_path) }}"
+                                   class="btn btn-primary btn-sm" download>⬇️ 下载</a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 帖子操作 -->
+                <div class="post-actions">
+                    <button class="like-btn {% if user_liked_post %}liked{% endif %}"
+                            data-type="post" data-id="{{ post.id }}"
+                            {% if not user %}onclick="location.href='{{ url_for('login') }}'"{% endif %}>
+                        <span class="like-icon">{% if user_liked_post %}❤️{% else %}🤍{% endif %}</span>
+                        <span class="like-count">{{ post.like_count }}</span>
+                    </button>
+                    <button onclick="scrollToComments()" class="btn btn-ghost btn-sm">💬 评论 {{ post.comment_count }}</button>
+                    <button onclick="copyLink()" class="btn btn-ghost btn-sm">🔗 分享</button>
+                    {% if user and (user.id == post.author_id or user.role == 'admin') %}
+                    <div style="margin-left:auto">
+                        {% if user.role == 'admin' %}
+                        <form method="post" action="{{ url_for('admin_action') }}" style="display:inline">
+                            <input type="hidden" name="type" value="post">
+                            <input type="hidden" name="id" value="{{ post.id }}">
+                            {% if post.is_locked %}
+                            <button name="action" value="unlock_post" class="btn btn-ghost btn-sm">🔓 解锁</button>
+                            {% else %}
+                            <button name="action" value="lock_post" class="btn btn-ghost btn-sm">🔒 锁定</button>
+                            {% endif %}
+                            {% if post.is_pinned %}
+                            <button name="action" value="unpin_post" class="btn btn-ghost btn-sm">📌 取消置顶</button>
+                            {% else %}
+                            <button name="action" value="pin_post" class="btn btn-ghost btn-sm">📌 置顶</button>
+                            {% endif %}
+                            <button name="action" value="hide_post" class="btn btn-danger btn-sm"
+                                    onclick="return confirm('确认隐藏此帖子？')">🗑️ 隐藏</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <!-- 评论区 -->
+            <div id="comments" class="comments-section">
+                <h2 class="comments-title">💬 评论 <span class="comment-count">{{ comments|length }}</span></h2>
+
+                <!-- 发表评论 -->
+                {% if user %}
+                {% if not post.is_locked or user.role == 'admin' %}
+                <div class="comment-form-card">
+                    <div class="comment-form-header">
+                        <span class="avatar-circle">{{ user.username[0].upper() }}</span>
+                        <span>{{ user.username }}</span>
+                    </div>
+                    <form method="post" action="{{ url_for('add_comment') }}">
+                        <input type="hidden" name="post_id" value="{{ post.id }}">
+                        <textarea name="content" placeholder="说说你的看法..." class="comment-textarea" rows="4" required></textarea>
+                        <div class="comment-form-footer">
+                            <span class="comment-tips">支持 Markdown 格式</span>
+                            <button type="submit" class="btn btn-primary">发表评论</button>
+                        </div>
+                    </form>
+                </div>
+                {% else %}
+                <div class="locked-notice">🔒 此帖已锁定，无法发表评论</div>
+                {% endif %}
+                {% else %}
+                <div class="login-prompt">
+                    <a href="{{ url_for('login') }}">登录</a> 后才能发表评论
+                </div>
+                {% endif %}
+
+                <!-- 评论列表 -->
+                <div class="comment-list">
+                    {% if not comments %}
+                    <div class="empty-state">还没有评论，来抢沙发吧！🛋️</div>
+                    {% endif %}
+                    {% for i, comment in enumerate(comments) %}
+                    <div class="comment-item" id="comment-{{ comment.id }}">
+                        <div class="comment-avatar">
+                            <a href="{{ url_for('user_profile', username=comment.username) }}">
+                                <span class="avatar-circle">{{ comment.username[0].upper() }}</span>
+                            </a>
+                        </div>
+                        <div class="comment-main">
+                            <div class="comment-header">
+                                <a href="{{ url_for('user_profile', username=comment.username) }}" class="comment-author">
+                                    {{ comment.username }}
+                                </a>
+                                {% if comment.role == 'admin' %}<span class="badge-admin">管理员</span>{% endif %}
+                                <span class="comment-time">{{ comment.created_at | timeago }}</span>
+                                <span class="comment-num">#{{ i+1 }}</span>
+                            </div>
+                            <div class="comment-body">{{ comment.content | replace('\n', '<br>') | safe }}</div>
+                            <div class="comment-actions">
+                                <button class="like-btn-sm comment-like-btn"
+                                        data-type="comment" data-id="{{ comment.id }}"
+                                        {% if not user %}onclick="location.href='{{ url_for('login') }}'"{% endif %}>
+                                    🤍 <span class="like-count">{{ comment.like_count }}</span>
+                                </button>
+                                {% if user and user.role == 'admin' %}
+                                <form method="post" action="{{ url_for('admin_action') }}" style="display:inline">
+                                    <input type="hidden" name="action" value="delete_comment">
+                                    <input type="hidden" name="type" value="comment">
+                                    <input type="hidden" name="id" value="{{ comment.id }}">
+                                    <button class="btn-text text-danger" onclick="return confirm('确认删除评论？')">删除</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 侧边栏 -->
+        <div class="home-sidebar">
+            <!-- 作者信息 -->
+            <div class="sidebar-card author-card">
+                <h3 class="sidebar-title">✍️ 作者</h3>
+                <div class="author-profile">
+                    <span class="avatar-circle avatar-lg">{{ post.username[0].upper() }}</span>
+                    <div>
+                        <a href="{{ url_for('user_profile', username=post.username) }}" class="author-name">{{ post.username }}</a>
+                        {% if post.role == 'admin' %}<span class="badge-admin">管理员</span>{% endif %}
+                        <p class="author-bio">{{ post.bio or '这个人很神秘，什么都没留下' }}</p>
+                        <div class="author-stats">
+                            <span>{{ post.post_count }} 帖</span>
+                            {% if post.favorite_game %}
+                            <span>❤️ {{ post.favorite_game }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 相关帖子 -->
+            {% if related_posts %}
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">📄 相关帖子</h3>
+                {% for rp in related_posts %}
+                <a href="{{ url_for('post_detail', post_id=rp.id) }}" class="related-post">
+                    <div class="related-title">{{ rp.title[:35] }}{% if rp.title|length > 35 %}...{% endif %}</div>
+                    <div class="related-meta">by {{ rp.username }} · {{ rp.created_at | timeago }}</div>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function scrollToComments() {
+    document.getElementById('comments').scrollIntoView({behavior:'smooth'});
+}
+function copyLink() {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+        showToast('链接已复制到剪贴板！');
+    });
+}
+</script>
+{% endblock %}

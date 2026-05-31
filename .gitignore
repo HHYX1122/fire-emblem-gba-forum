@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+uploads/
+*.bat
+.env
+instance/
+.DS_Store

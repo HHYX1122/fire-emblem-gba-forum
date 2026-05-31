@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}发新帖{% endblock %}
+{% block content %}
+<div class="container" style="max-width:860px">
+    <h1 class="page-title">✏️ 发布新帖</h1>
+    <form method="post" enctype="multipart/form-data" class="post-form card">
+        <div class="form-group">
+            <label class="form-label">分类 <span class="required">*</span></label>
+            <div class="cat-select-grid">
+                {% for cat in categories %}
+                <label class="cat-radio">
+                    <input type="radio" name="category_id" value="{{ cat.id }}"
+                           {% if pre_cat == cat.slug %}checked{% elif loop.first and not pre_cat %}checked{% endif %}>
+                    <span class="cat-radio-label" style="border-color:{{ cat.color }}20">
+                        <span style="color:{{ cat.color }}">{{ cat.icon }}</span>
+                        {{ cat.name }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="title">标题 <span class="required">*</span></label>
+            <input type="text" id="title" name="title" class="form-input"
+                   placeholder="填写一个清晰的标题（3-100字）" maxlength="100" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="content">正文 <span class="required">*</span></label>
+            <div class="editor-toolbar">
+                <button type="button" onclick="insertMd('**','**')">B</button>
+                <button type="button" onclick="insertMd('*','*')">I</button>
+                <button type="button" onclick="insertMd('## ','')">H</button>
+                <button type="button" onclick="insertMd('> ','')">引用</button>
+                <button type="button" onclick="insertMd('\n- ','')">列表</button>
+                <button type="button" onclick="insertMd('`','`')">代码</button>
+                <button type="button" onclick="insertTable()">表格</button>
+            </div>
+            <textarea id="content" name="content" class="form-textarea" rows="16"
+                      placeholder="详细描述你的帖子内容...&#10;&#10;支持 Markdown 格式：&#10;**粗体** | *斜体* | ## 标题 | > 引用 | - 列表" required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="tags">标签</label>
+            <input type="text" id="tags" name="tags" class="form-input"
+                   placeholder="多个标签用英文逗号分隔，如：攻略,烈火之剑,HHM">
+            <p class="form-hint">添加相关标签有助于其他玩家搜索到你的帖子</p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="attachment">附件（存档/资源/图片）</label>
+            <div class="upload-zone" id="upload-zone">
+                <input type="file" id="attachment" name="attachment" class="file-input"
+                       accept=".sav,.sa1,.sa2,.srm,.zip,.rar,.7z,.gba,.png,.jpg,.gif,.webp,.pdf,.ips,.ups">
+                <div class="upload-prompt">
+                    <span class="upload-icon">📎</span>
+                    <p>点击或拖拽文件到此区域上传</p>
+                    <p class="upload-hint">支持：游戏存档(.sav .srm)、资源包(.zip .rar)、图片、PDF等</p>
+                    <p class="upload-hint">最大 50MB</p>
+                </div>
+                <div class="upload-preview" id="upload-preview" style="display:none">
+                    <span class="upload-file-icon">📎</span>
+                    <span id="upload-filename"></span>
+                    <button type="button" onclick="clearFile()" class="btn btn-ghost btn-sm">✕ 移除</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="javascript:history.back()" class="btn btn-ghost">取消</a>
+            <button type="submit" class="btn btn-primary">🚀 发布帖子</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function insertMd(before, after) {
+    const ta = document.getElementById('content');
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const sel = ta.value.substring(start, end);
+    ta.value = ta.value.substring(0, start) + before + sel + after + ta.value.substring(end);
+    ta.focus();
+    ta.setSelectionRange(start + before.length, end + before.length);
+}
+function insertTable() {
+    const tbl = '\n| 列1 | 列2 | 列3 |\n|-----|-----|-----|\n| 内容 | 内容 | 内容 |\n';
+    const ta = document.getElementById('content');
+    const pos = ta.selectionStart;
+    ta.value = ta.value.substring(0, pos) + tbl + ta.value.substring(pos);
+}
+document.getElementById('attachment').addEventListener('change', function(e) {
+    if (this.files[0]) {
+        document.getElementById('upload-filename').textContent = this.files[0].name;
+        document.getElementById('upload-preview').style.display = 'flex';
+        document.querySelector('.upload-prompt').style.display = 'none';
+    }
+});
+function clearFile() {
+    document.getElementById('attachment').value = '';
+    document.getElementById('upload-preview').style.display = 'none';
+    document.querySelector('.upload-prompt').style.display = 'block';
+}
+</script>
+{% endblock %}

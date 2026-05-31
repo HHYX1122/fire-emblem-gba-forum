@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}管理后台{% endblock %} - 火焰纹章论坛</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="admin-body">
+    <!-- 管理侧边栏 -->
+    <div class="admin-sidebar">
+        <div class="admin-logo">
+            <span>🛡️</span>
+            <div>
+                <div class="admin-logo-title">管理后台</div>
+                <div class="admin-logo-sub">火焰纹章论坛</div>
+            </div>
+        </div>
+        <nav class="admin-nav">
+            <a href="{{ url_for('admin_index') }}" class="admin-nav-item {% if request.endpoint == 'admin_index' %}active{% endif %}">
+                📊 <span>控制台</span>
+            </a>
+            <a href="{{ url_for('admin_users') }}" class="admin-nav-item {% if request.endpoint == 'admin_users' %}active{% endif %}">
+                👥 <span>用户管理</span>
+            </a>
+            <a href="{{ url_for('admin_posts') }}" class="admin-nav-item {% if request.endpoint == 'admin_posts' %}active{% endif %}">
+                📝 <span>帖子管理</span>
+            </a>
+        </nav>
+        <div class="admin-sidebar-footer">
+            <a href="{{ url_for('index') }}" class="admin-nav-item">🏠 <span>返回论坛</span></a>
+        </div>
+    </div>
+
+    <!-- 管理主区域 -->
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <h1>{% block page_title %}控制台{% endblock %}</h1>
+            <div class="admin-topbar-right">
+                <span class="admin-user">👑 {{ user.username }}</span>
+            </div>
+        </div>
+
+        <!-- Flash消息 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" style="margin:1rem 1.5rem 0">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="admin-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

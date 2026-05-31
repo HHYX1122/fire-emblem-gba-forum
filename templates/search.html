@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}搜索{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="search-header">
+        <h1>🔍 搜索</h1>
+        <form action="{{ url_for('search') }}" method="get" class="search-form-big">
+            <input type="text" name="q" value="{{ q }}" placeholder="搜索帖子标题或内容..." class="search-input-big" autofocus>
+            <select name="cat" class="form-input" style="width:160px">
+                <option value="0">全部版块</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if cat_id == cat.id %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">搜索</button>
+        </form>
+    </div>
+
+    {% if q %}
+    <div class="search-results-header">
+        <p>找到 <strong>{{ total }}</strong> 条关于 "<em>{{ q }}</em>" 的结果</p>
+    </div>
+
+    {% if not results %}
+    <div class="empty-state">
+        <p>🔍 没有找到相关帖子</p>
+        <p>试试换个关键词，或者<a href="{{ url_for('new_post') }}">发布这个话题</a></p>
+    </div>
+    {% endif %}
+
+    <div class="post-list card">
+        {% for post in results %}
+        <div class="post-item">
+            <div class="post-avatar">
+                <span class="avatar-circle">{{ post.username[0].upper() }}</span>
+            </div>
+            <div class="post-main">
+                <div class="post-title-row">
+                    <span class="cat-tag" style="background:{{ post.cat_color }}20; color:{{ post.cat_color }}">{{ post.cat_name }}</span>
+                    <a href="{{ url_for('post_detail', post_id=post.id) }}" class="post-title">{{ post.title }}</a>
+                </div>
+                <div class="post-meta">
+                    <span>by {{ post.username }}</span>
+                    <span>{{ post.created_at | timeago }}</span>
+                </div>
+                <div class="post-excerpt">{{ post.content[:120] | replace('\n',' ') }}...</div>
+            </div>
+            <div class="post-stats">
+                <span>👁 {{ post.view_count }}</span>
+                <span>💬 {{ post.comment_count }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 分页 -->
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="?q={{ q }}&cat={{ cat_id }}&page={{ page-1 }}" class="page-btn">« 上一页</a>
+        {% endif %}
+        {% for p in range(1, total_pages+1) %}
+        {% if p == page %}
+        <span class="page-btn active">{{ p }}</span>
+        {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+        <a href="?q={{ q }}&cat={{ cat_id }}&page={{ p }}" class="page-btn">{{ p }}</a>
+        {% endif %}
+        {% endfor %}
+        {% if page < total_pages %}
+        <a href="?q={{ q }}&cat={{ cat_id }}&page={{ page+1 }}" class="page-btn">下一页 »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- 热门标签 -->
+    <div class="search-suggestions">
+        <h3>🔥 热门搜索</h3>
+        <div class="tag-cloud">
+            {% for tag in ['攻略','存档','烈火之剑','圣魔之光石','封印之剑','HHM','汉化','同人游戏','FEBuilder','新手','马修','赫克托','速通'] %}
+            <a href="{{ url_for('search') }}?q={{ tag }}" class="tag tag-lg">{{ tag }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

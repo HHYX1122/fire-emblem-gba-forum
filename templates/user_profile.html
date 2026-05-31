@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} 的主页{% endblock %}
+{% block content %}
+<div class="container">
+    <!-- 用户头部 -->
+    <div class="user-profile-header">
+        <div class="user-profile-avatar">
+            <span class="avatar-xl">{{ profile_user.username[0].upper() }}</span>
+            {% if profile_user.role == 'admin' %}
+            <span class="avatar-badge admin">👑</span>
+            {% endif %}
+        </div>
+        <div class="user-profile-info">
+            <h1>{{ profile_user.username }}</h1>
+            {% if profile_user.role == 'admin' %}
+            <span class="badge-admin">管理员</span>
+            {% endif %}
+            {% if profile_user.is_banned %}
+            <span class="badge badge-danger">已封禁</span>
+            {% endif %}
+            <p class="user-bio">{{ profile_user.bio or '这位玩家神秘低调，尚未留下任何签名……' }}</p>
+            <div class="user-profile-meta">
+                {% if profile_user.favorite_game %}
+                <span>❤️ 最爱游戏：<strong>{{ profile_user.favorite_game }}</strong></span>
+                {% endif %}
+                <span>📅 加入于 {{ profile_user.created_at | datefmt }}</span>
+                <span>📝 发帖 <strong>{{ profile_user.post_count }}</strong> 条</span>
+            </div>
+        </div>
+        {% if user and user.id == profile_user.id %}
+        <a href="{{ url_for('settings') }}" class="btn btn-ghost">⚙️ 编辑资料</a>
+        {% endif %}
+        {% if user and user.role == 'admin' and user.id != profile_user.id %}
+        <form method="post" action="{{ url_for('admin_action') }}">
+            <input type="hidden" name="type" value="user">
+            <input type="hidden" name="id" value="{{ profile_user.id }}">
+            {% if profile_user.is_banned %}
+            <button name="action" value="unban_user" class="btn btn-primary btn-sm">解封用户</button>
+            {% else %}
+            <button name="action" value="ban_user" class="btn btn-danger btn-sm"
+                    onclick="return confirm('确认封禁此用户？')">封禁用户</button>
+            {% endif %}
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- Tab内容 -->
+    <div class="profile-tabs">
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab('posts')">📝 帖子 ({{ posts|length }})</button>
+            <button class="tab-btn" onclick="switchTab('comments')">💬 评论 ({{ comments|length }})</button>
+        </div>
+
+        <!-- 帖子列表 -->
+        <div id="tab-posts" class="tab-content active">
+            {% if not posts %}
+            <div class="empty-state">还没有发过帖子</div>
+            {% endif %}
+            {% for post in posts %}
+            <div class="post-item card-sm">
+                <div class="post-main">
+                    <div class="post-title-row">
+                        <span class="cat-tag" style="background:{{ post.cat_color }}20; color:{{ post.cat_color }}">{{ post.cat_name }}</span>
+                        <a href="{{ url_for('post_detail', post_id=post.id) }}" class="post-title">{{ post.title }}</a>
+                    </div>
+                    <div class="post-meta">
+                        <span>{{ post.created_at | timeago }}</span>
+                        <span>👁 {{ post.view_count }}</span>
+                        <span>💬 {{ post.comment_count }}</span>
+                        <span>❤️ {{ post.like_count }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 评论列表 -->
+        <div id="tab-comments" class="tab-content" style="display:none">
+            {% if not comments %}
+            <div class="empty-state">还没有发过评论</div>
+            {% endif %}
+            {% for cm in comments %}
+            <div class="comment-record card-sm">
+                <div class="comment-record-header">
+                    回复了帖子 <a href="{{ url_for('post_detail', post_id=cm.post_id) }}">《{{ cm.post_title }}》</a>
+                    <span class="comment-time">{{ cm.created_at | timeago }}</span>
+                </div>
+                <div class="comment-record-content">{{ cm.content[:150] }}{% if cm.content|length > 150 %}...{% endif %}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+function switchTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.style.display='none');
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-'+name).style.display='block';
+    event.target.classList.add('active');
+}
+</script>
+{% endblock %}

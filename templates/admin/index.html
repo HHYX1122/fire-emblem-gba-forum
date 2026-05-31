@@ -1,0 +1,159 @@
+{% extends "admin/base.html" %}
+{% block title %}控制台{% endblock %}
+{% block page_title %}📊 控制台{% endblock %}
+{% block content %}
+
+<!-- 统计卡片 -->
+<div class="admin-stats-grid">
+    <div class="admin-stat-card" style="--c:#2563eb">
+        <div class="admin-stat-icon">👥</div>
+        <div class="admin-stat-info">
+            <div class="admin-stat-num">{{ stats.total_users if stats else 0 }}</div>
+            <div class="admin-stat-label">注册用户</div>
+        </div>
+    </div>
+    <div class="admin-stat-card" style="--c:#dc2626">
+        <div class="admin-stat-icon">📝</div>
+        <div class="admin-stat-info">
+            <div class="admin-stat-num">{{ stats.total_posts if stats else 0 }}</div>
+            <div class="admin-stat-label">总帖子数</div>
+        </div>
+    </div>
+    <div class="admin-stat-card" style="--c:#059669">
+        <div class="admin-stat-icon">💬</div>
+        <div class="admin-stat-info">
+            <div class="admin-stat-num">{{ stats.total_comments if stats else 0 }}</div>
+            <div class="admin-stat-label">总评论数</div>
+        </div>
+    </div>
+    <div class="admin-stat-card" style="--c:#7c3aed">
+        <div class="admin-stat-icon">🚨</div>
+        <div class="admin-stat-info">
+            <div class="admin-stat-num">{{ reported|length }}</div>
+            <div class="admin-stat-label">隐藏帖子</div>
+        </div>
+    </div>
+</div>
+
+<div class="admin-two-col">
+    <!-- 最近用户 -->
+    <div class="admin-panel">
+        <div class="admin-panel-header">
+            <h2>👥 最新注册用户</h2>
+            <a href="{{ url_for('admin_users') }}" class="btn btn-ghost btn-sm">查看全部</a>
+        </div>
+        <table class="admin-table">
+            <thead>
+                <tr><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+                {% for u in recent_users %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('user_profile', username=u.username) }}">{{ u.username }}</a>
+                    </td>
+                    <td class="text-muted">{{ u.email }}</td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge-admin">管理员</span>
+                        {% else %}
+                        <span class="badge badge-user">普通用户</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_banned %}
+                        <span class="badge badge-danger">已封禁</span>
+                        {% else %}
+                        <span class="badge badge-success">正常</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin_action') }}" style="display:inline">
+                            <input type="hidden" name="type" value="user">
+                            <input type="hidden" name="id" value="{{ u.id }}">
+                            {% if u.role != 'admin' %}
+                            {% if u.is_banned %}
+                            <button name="action" value="unban_user" class="btn-link text-success">解封</button>
+                            {% else %}
+                            <button name="action" value="ban_user" class="btn-link text-danger"
+                                    onclick="return confirm('确认封禁 {{ u.username }}？')">封禁</button>
+                            {% endif %}
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 最近帖子 -->
+    <div class="admin-panel">
+        <div class="admin-panel-header">
+            <h2>📝 最新帖子</h2>
+            <a href="{{ url_for('admin_posts') }}" class="btn btn-ghost btn-sm">查看全部</a>
+        </div>
+        <table class="admin-table">
+            <thead>
+                <tr><th>标题</th><th>作者</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+                {% for p in recent_posts %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('post_detail', post_id=p.id) }}">{{ p.title[:30] }}{% if p.title|length > 30 %}...{% endif %}</a>
+                        {% if p.is_hidden %}<span class="badge badge-danger ml-1">隐藏</span>{% endif %}
+                    </td>
+                    <td>{{ p.username }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin_action') }}" style="display:inline">
+                            <input type="hidden" name="type" value="post">
+                            <input type="hidden" name="id" value="{{ p.id }}">
+                            {% if not p.is_pinned %}
+                            <button name="action" value="pin_post" class="btn-link">置顶</button>
+                            {% else %}
+                            <button name="action" value="unpin_post" class="btn-link text-muted">取消置顶</button>
+                            {% endif %}
+                            |
+                            {% if not p.is_hidden %}
+                            <button name="action" value="hide_post" class="btn-link text-danger">隐藏</button>
+                            {% else %}
+                            <button name="action" value="show_post" class="btn-link text-success">恢复</button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if reported %}
+<div class="admin-panel">
+    <div class="admin-panel-header">
+        <h2>🚨 隐藏帖子</h2>
+    </div>
+    <table class="admin-table">
+        <thead>
+            <tr><th>ID</th><th>标题</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for p in reported %}
+            <tr>
+                <td>{{ p.id }}</td>
+                <td>{{ p.title }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('admin_action') }}" style="display:inline">
+                        <input type="hidden" name="type" value="post">
+                        <input type="hidden" name="id" value="{{ p.id }}">
+                        <button name="action" value="show_post" class="btn btn-primary btn-sm">恢复显示</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

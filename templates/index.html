@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+{% block content %}
+<div class="container">
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1 class="hero-title">🔥 火焰纹章论坛</h1>
+                <p class="hero-sub">GBA三部曲专属社区 · 封印之剑 · 烈火之剑 · 圣魔之光石</p>
+                <p class="hero-desc">分享攻略、交流游戏心得、下载资源存档，与志同道合的玩家一起探索圣火大陆</p>
+                <div class="hero-actions">
+                    {% if not user %}
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">立即加入</a>
+                    <a href="{{ url_for('login') }}" class="btn btn-ghost btn-lg">已有账号</a>
+                    {% else %}
+                    <a href="{{ url_for('new_post') }}" class="btn btn-primary btn-lg">✏️ 发新帖</a>
+                    <a href="{{ url_for('category', slug='guides') }}" class="btn btn-ghost btn-lg">📖 浏览攻略</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <div class="stat-num">{{ stats.total_users if stats else 0 }}</div>
+                    <div class="stat-label">注册玩家</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ stats.total_posts if stats else 0 }}</div>
+                    <div class="stat-label">帖子</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ stats.total_comments if stats else 0 }}</div>
+                    <div class="stat-label">评论</div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-games">
+            <div class="game-badge" title="封印之剑 FE6">
+                <span class="game-icon">⚔️</span>
+                <span>封印之剑</span>
+                <span class="game-year">2002</span>
+            </div>
+            <div class="game-badge featured" title="烈火之剑 FE7">
+                <span class="game-icon">🔥</span>
+                <span>烈火之剑</span>
+                <span class="game-year">2003</span>
+            </div>
+            <div class="game-badge" title="圣魔之光石 FE8">
+                <span class="game-icon">💎</span>
+                <span>圣魔之光石</span>
+                <span class="game-year">2004</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 置顶帖子 -->
+    {% if pinned_posts %}
+    <div class="section">
+        <div class="section-header">
+            <h2>📌 置顶公告</h2>
+        </div>
+        <div class="pinned-list">
+            {% for p in pinned_posts %}
+            <a href="{{ url_for('post_detail', post_id=p.id) }}" class="pinned-item">
+                <span class="pinned-icon">📌</span>
+                <span class="pinned-title">{{ p.title }}</span>
+                <span class="pinned-cat" style="background:{{ p.cat_color }}20;color:{{ p.cat_color }}">{{ p.cat_name }}</span>
+                <span class="pinned-time">{{ p.created_at | timeago }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 主区域两列布局 -->
+    <div class="home-layout">
+        <!-- 左侧：分类 + 最新帖子 -->
+        <div class="home-main">
+            <!-- 版块入口 -->
+            <div class="section">
+                <div class="section-header">
+                    <h2>🗂️ 论坛版块</h2>
+                </div>
+                <div class="categories-grid">
+                    {% for cat in categories %}
+                    <a href="{{ url_for('category', slug=cat.slug) }}" class="cat-card">
+                        <div class="cat-card-icon" style="background: {{ cat.color }}20; color: {{ cat.color }}">
+                            {{ cat.icon }}
+                        </div>
+                        <div class="cat-card-info">
+                            <h3>{{ cat.name }}</h3>
+                            <p>{{ cat.description }}</p>
+                        </div>
+                        <div class="cat-card-count" style="color:{{ cat.color }}">
+                            <strong>{{ cat.post_count }}</strong>
+                            <span>帖子</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 最新帖子 -->
+            <div class="section">
+                <div class="section-header">
+                    <h2>🕐 最新帖子</h2>
+                    <a href="{{ url_for('new_post') }}" class="btn btn-primary btn-sm">发帖</a>
+                </div>
+                <div class="post-list">
+                    {% for post in recent_posts %}
+                    <div class="post-item">
+                        <div class="post-avatar">
+                            <span class="avatar-circle">{{ post.username[0].upper() }}</span>
+                        </div>
+                        <div class="post-main">
+                            <div class="post-title-row">
+                                {% if post.is_pinned %}<span class="badge badge-pin">置顶</span>{% endif %}
+                                {% if post.is_locked %}<span class="badge badge-lock">🔒</span>{% endif %}
+                                {% if post.attachment_type %}<span class="badge badge-attach">📎</span>{% endif %}
+                                <a href="{{ url_for('post_detail', post_id=post.id) }}" class="post-title">{{ post.title }}</a>
+                            </div>
+                            <div class="post-meta">
+                                <span class="cat-tag" style="background:{{ post.cat_color }}20;color:{{ post.cat_color }}">{{ post.cat_icon }} {{ post.cat_name }}</span>
+                                <span>by <a href="{{ url_for('user_profile', username=post.username) }}">{{ post.username }}</a></span>
+                                <span>{{ post.created_at | timeago }}</span>
+                            </div>
+                        </div>
+                        <div class="post-stats">
+                            <span title="浏览">👁 {{ post.view_count }}</span>
+                            <span title="评论">💬 {{ post.comment_count }}</span>
+                            <span title="点赞">❤️ {{ post.like_count }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧边栏 -->
+        <div class="home-sidebar">
+            <!-- 热门帖子 -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">🔥 热门帖子</h3>
+                <div class="hot-list">
+                    {% for i, post in enumerate(hot_posts) %}
+                    <a href="{{ url_for('post_detail', post_id=post.id) }}" class="hot-item">
+                        <span class="hot-rank rank-{{ i+1 }}">{{ i+1 }}</span>
+                        <span class="hot-title">{{ post.title[:28] }}{% if post.title|length > 28 %}...{% endif %}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 活跃用户 -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">⭐ 活跃玩家</h3>
+                <div class="user-list">
+                    {% for u in active_users %}
+                    <a href="{{ url_for('user_profile', username=u.username) }}" class="user-item">
+                        <span class="avatar-circle avatar-sm">{{ u.username[0].upper() }}</span>
+                        <div class="user-info">
+                            <span class="user-name">{{ u.username }}</span>
+                            {% if u.role == 'admin' %}<span class="badge-admin">管理员</span>{% endif %}
+                        </div>
+                        <span class="user-post-count">{{ u.post_count }}帖</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 游戏快速导航 -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">🎮 游戏专区</h3>
+                <div class="game-nav">
+                    <a href="{{ url_for('search') }}?q=封印之剑" class="game-nav-item">
+                        <span>⚔️</span>
+                        <div>
+                            <div class="game-nav-name">封印之剑</div>
+                            <div class="game-nav-sub">Fire Emblem (FE6)</div>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('search') }}?q=烈火之剑" class="game-nav-item">
+                        <span>🔥</span>
+                        <div>
+                            <div class="game-nav-name">烈火之剑</div>
+                            <div class="game-nav-sub">Blazing Sword (FE7)</div>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('search') }}?q=圣魔之光石" class="game-nav-item">
+                        <span>💎</span>
+                        <div>
+                            <div class="game-nav-name">圣魔之光石</div>
+                            <div class="game-nav-sub">Sacred Stones (FE8)</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

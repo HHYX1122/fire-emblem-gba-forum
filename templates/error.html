@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} 错误{% endblock %}
+{% block content %}
+<div class="container" style="text-align:center; padding:5rem 0">
+    <div style="font-size:5rem">{% if code == 404 %}🗺️{% else %}🚫{% endif %}</div>
+    <h1 style="font-size:4rem; color:var(--text-muted)">{{ code }}</h1>
+    <p style="font-size:1.2rem; color:var(--text-muted); margin:1rem 0">{{ message }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">回到首页</a>
+</div>
+{% endblock %}
